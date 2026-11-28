@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plante Vælger</title>
+<meta name="description" content="Opslagsværk over planter og blomster til haven.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2f6b45">
+<meta name="apple-mobile-web-app-title" content="Planter">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout: filtre til venstre på store skærme, øverst på telefon. Hvert plantekort bærer en 12-måneders blomstringsstribe. */
+:root{
+  --bg:#eef2ec; --surface:#ffffff; --ink:#18281e; --muted:#526358; --line:#d3ddd2;
+  --accent:#2f6b45; --on-accent:#ffffff; --track:#e3eae1; --danger:#a32b35;
+  --c-hvid:#ffffff; --c-gul:#f2cd2f; --c-orange:#ee8a27; --c-roed:#cc3340; --c-pink:#ee8fb4;
+  --c-lilla:#8d62bd; --c-blaa:#4a78d0; --c-groen:#8bad4a; --on-bloom:#17201a; --on-dark-bloom:#ffffff;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"Source Sans 3",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101712; --surface:#19231c; --ink:#e6eee5; --muted:#a0b1a4; --line:#2e3d32;
+  --accent:#8fd0a2; --on-accent:#0e1b12; --track:#26332a; --danger:#ff9a9f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101712; --surface:#19231c; --ink:#e6eee5; --muted:#a0b1a4; --line:#2e3d32;
+  --accent:#8fd0a2; --on-accent:#0e1b12; --track:#26332a; --danger:#ff9a9f; color-scheme:dark}
+*{box-sizing:border-box}
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
+body{margin:0;min-height:100vh}
+[hidden]{display:none!important}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+input[type=email],input[type=password]{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:1.9rem;font-weight:750;letter-spacing:-.01em}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 16px;font-weight:600;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.link{border:0;background:none;color:var(--accent);padding-inline:4px;text-decoration:underline}
+input[type=text],input[type=search],input[type=number],select,textarea{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
+.cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:880px){.cols{grid-template-columns:300px minmax(0,1fr);align-items:start}#moreBtn{display:none}#more{display:flex!important}}
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+#more{display:none;flex-direction:column;gap:14px}
+#more.open{display:flex}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{font-weight:700;padding:0;margin-bottom:6px;font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.chip{position:relative;display:inline-flex}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;min-height:40px;font-size:.95rem}
+.months .chip span{border-radius:8px;padding-inline:2px}
+.chip input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.chip input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.dot{width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 40%,transparent);flex:none}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar select{width:auto}
+#count{color:var(--muted)}
+#list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card{display:flex;flex-direction:column;gap:9px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.card:hover{border-color:var(--accent)}
+.card h2{font-size:1.2rem;font-weight:600;overflow-wrap:anywhere}
+.latin{font-style:italic;color:var(--muted);overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:.95rem;font-variant-numeric:tabular-nums}
+.dots{display:inline-flex;gap:5px}
+.bloom{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;width:100%}
+.bloom i{font-style:normal;font-size:.72rem;text-align:center;line-height:24px;border-radius:4px;background:var(--track);color:var(--muted)}
+.bloom i.on{color:var(--on-bloom);font-weight:700;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--on-bloom) 38%,transparent)}
+.bloom i.on.deep{color:var(--on-dark-bloom)}
+.good{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.tag{border:1.5px solid var(--accent);color:var(--accent);border-radius:6px;padding:1px 8px;font-size:.85rem;font-weight:600}
+.empty{grid-column:1/-1;text-align:center;padding:44px 16px;border:1.5px dashed var(--line);border-radius:12px;color:var(--muted)}
+.empty p{margin:0 0 12px}
+#notice{margin:0 0 12px;color:var(--muted)}
+dialog{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+dialog::backdrop{background:rgba(8,16,10,.6)}
+.sheet{display:flex;flex-direction:column;gap:16px;padding:20px 18px}
+.sheet h2{font-size:1.5rem;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0}
+dt{color:var(--muted)} dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.actions .left{margin-right:auto}
+label.field{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.95rem;min-width:0}
+label.field>*{font-weight:400;font-size:1rem}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.error{color:var(--danger);font-weight:600;margin:0}
+.error:empty{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Plante Vælger</h1>
+    <div class="head-actions">
+      <button type="button" class="btn" id="authBtn" hidden>Log ind</button>
+      <button type="button" class="btn primary" id="newBtn" hidden>Ny plante</button>
+    </div>
+  </header>
+  <div class="cols">
+    <aside aria-label="Søg og filtrér">
+      <input type="search" id="q" placeholder="Søg på navn eller latinsk navn" aria-label="Søg">
+      <fieldset><legend>Blomstrer i</legend><div class="months" id="f-maaneder"></div></fieldset>
+      <fieldset><legend>God for (alle valgte)</legend><div class="chips" id="f-godfor"></div></fieldset>
+      <button type="button" class="btn" id="moreBtn" aria-expanded="false" aria-controls="more">Flere filtre</button>
+      <div id="more">
+        <fieldset><legend>Farve</legend><div class="chips" id="f-farver"></div></fieldset>
+        <fieldset><legend>Højde (største højde)</legend><div class="chips" id="f-hoejde"></div></fieldset>
+        <fieldset><legend>Lys</legend><div class="chips" id="f-lys"></div></fieldset>
+        <fieldset><legend>Type</legend><div class="chips" id="f-type"></div></fieldset>
+      </div>
+      <button type="button" class="btn link" id="reset" hidden>Nulstil søgning og filtre</button>
+    </aside>
+    <main>
+      <p id="notice" role="status" hidden></p>
+      <div class="bar">
+        <span id="count" role="status"></span>
+        <select id="sort" aria-label="Sortering">
+          <option value="navn">Navn A–Å</option>
+          <option value="blomst">Tidligste blomstring</option>
+          <option value="lav">Laveste først</option>
+          <option value="hoej">Højeste først</option>
+        </select>
+      </div>
+      <div id="list"><div class="empty"><p>Henter planter…</p></div></div>
+    </main>
+  </div>
+</div>
+
+<dialog id="detail" aria-labelledby="d-title"><div class="sheet" id="detailBody"></div></dialog>
+
+<dialog id="editor" aria-labelledby="e-title">
+  <form class="sheet" id="form" novalidate>
+    <h2 id="e-title">Ny plante</h2>
+    <label class="field">Navn<input type="text" id="e-navn" maxlength="100" autocomplete="off"></label>
+    <label class="field">Latinsk navn<input type="text" id="e-latin" maxlength="120" autocomplete="off"></label>
+    <label class="field">Type<select id="e-type"></select></label>
+    <div class="two">
+      <label class="field">Højde fra (cm)<input type="number" id="e-min" min="0" max="5000" inputmode="numeric"></label>
+      <label class="field">Højde til (cm)<input type="number" id="e-max" min="0" max="5000" inputmode="numeric"></label>
+    </div>
+    <fieldset><legend>Blomstringsmåneder</legend><div class="months" id="e-maaneder"></div></fieldset>
+    <fieldset><legend>Farve</legend><div class="chips" id="e-farver"></div></fieldset>
+    <fieldset><legend>God for</legend><div class="chips" id="e-godfor"></div></fieldset>
+    <fieldset><legend>Lys</legend><div class="chips" id="e-lys"></div></fieldset>
+    <label class="field">Noter<textarea id="e-noter" rows="4" maxlength="3000"></textarea></label>
+    <p class="error" id="e-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="cancel">Annuller</button>
+      <button type="submit" class="btn primary" id="save">Gem plante</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="login" aria-labelledby="l-title">
+  <form class="sheet" id="loginForm" novalidate>
+    <h2 id="l-title">Log ind for at rette</h2>
+    <label class="field">E-mail<input type="email" id="l-email" autocomplete="username"></label>
+    <label class="field">Adgangskode<input type="password" id="l-pass" autocomplete="current-password"></label>
+    <p class="error" id="l-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="l-cancel">Annuller</button>
+      <button type="submit" class="btn primary" id="l-submit">Log ind</button>
+    </div>
+  </form>
+</dialog>
+<script src="config.js"></script>
+<script>
+(() => {
+const MONTHS = ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
+const COLORS = [["hvid","Hvid"],["gul","Gul"],["orange","Orange"],["roed","Rød"],["pink","Lyserød"],["lilla","Lilla"],["blaa","Blå"],["groen","Grøn"]];
+const GOOD = [["bier","Bier"],["sommerfugle","Sommerfugle"],["insekter","Andre insekter"]];
+const LIGHT = [["sol","Sol"],["halvskygge","Halvskygge"],["skygge","Skygge"]];
+const TYPES = [["staude","Staude"],["enaarig","Enårig"],["toaarig","Toårig"],["loeg","Løg og knold"],["urt","Krydderurt"],["busk","Busk"],["slyng","Slyngplante"],["trae","Træ"],["andet","Andet"]];
+const HEIGHTS = [["lav","Under 30 cm",h=>h<30],["mellem","30–80 cm",h=>h>=30&&h<=80],["hoej","81–150 cm",h=>h>80&&h<=150],["megethoej","Over 150 cm",h=>h>150]];
+const MONTH_OPTS = MONTHS.map((m,i)=>[String(i+1),m]);
+
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids){
+  const n = document.createElement(tag);
+  Object.assign(n, props||{});
+  n.append(...kids.filter(k => k!==null && k!==undefined && k!==false));
+  return n;
+}
+function chips(box, name, opts, withDot){
+  for (const [value,label] of opts){
+    const input = el("input",{type:"checkbox",name,value,id:name+"-"+value});
+    const span = el("span");
+    if (withDot){ const d = el("i",{className:"dot"}); d.style.background = `var(--c-${value})`; span.append(d); }
+    span.append(label);
+    $(box).append(el("label",{className:"chip"},input,span));
+  }
+}
+chips("f-maaneder","fm",MONTH_OPTS); chips("f-godfor","fg",GOOD); chips("f-farver","ff",COLORS,true);
+chips("f-hoejde","fh",HEIGHTS); chips("f-lys","fl",LIGHT); chips("f-type","ft",TYPES);
+chips("e-maaneder","em",MONTH_OPTS); chips("e-farver","ef",COLORS,true); chips("e-godfor","eg",GOOD); chips("e-lys","el",LIGHT);
+for (const [v,l] of TYPES) $("e-type").append(el("option",{value:v,textContent:l}));
+
+const checked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i=>i.value);
+const labelOf = (list,v) => (list.find(x=>x[0]===v)||[,""])[1];
+const known = (arr,list) => Array.isArray(arr) ? list.map(x=>x[0]).filter(v=>arr.includes(v)) : [];
+const num = v => typeof v==="number" && isFinite(v) && v>=0 ? v : null;
+const str = v => typeof v==="string" ? v : "";
+
+function clean(id, d){
+  return {id, navn:str(d.navn)||"Uden navn", latin:str(d.latin),
+    type:TYPES.some(t=>t[0]===d.type)?d.type:"andet",
+    hoejdeMin:num(d.hoejde_min), hoejdeMax:num(d.hoejde_max),
+    maaneder: Array.isArray(d.maaneder) ? [...new Set(d.maaneder.filter(m=>Number.isInteger(m)&&m>=1&&m<=12))].sort((a,b)=>a-b) : [],
+    farver:known(d.farver,COLORS), lys:known(d.lys,LIGHT),
+    bier:d.bier===true, sommerfugle:d.sommerfugle===true, insekter:d.insekter===true, noter:str(d.noter)};
+}
+function heightText(p){
+  const a=p.hoejdeMin, b=p.hoejdeMax;
+  if (a===null && b===null) return "Højde ikke angivet";
+  if (a===null || b===null || a===b) return `${b??a} cm`;
+  return `${a}–${b} cm`;
+}
+function monthText(ms){
+  if (!ms.length) return "Ikke angivet";
+  if (ms.length===12) return "Hele året";
+  const has = m => ms.includes((m+11)%12+1);
+  return ms.filter(m=>!has(m-1)).map(start=>{
+    let end=start; while(has(end+1)) end = end%12+1;
+    return start===end ? MONTHS[start-1] : `${MONTHS[start-1]}–${MONTHS[end-1]}`;
+  }).join(", ");
+}
+function bloomStrip(p){
+  const box = el("span",{className:"bloom"});
+  box.setAttribute("role","img"); box.setAttribute("aria-label","Blomstrer: "+monthText(p.maaneder));
+  const cols = p.farver.length ? p.farver : ["groen"];
+  const bg = cols.length===1 ? `var(--c-${cols[0]})`
+    : `linear-gradient(180deg,${cols.map((c,i)=>`var(--c-${c}) ${i*100/cols.length}% ${(i+1)*100/cols.length}%`).join(",")})`;
+  const deep = cols.every(c=>["roed","lilla","blaa"].includes(c));
+  MONTHS.forEach((m,i)=>{
+    const c = el("i",{textContent:m[0].toUpperCase()});
+    if (p.maaneder.includes(i+1)){ c.className = deep?"on deep":"on"; c.style.background = bg; }
+    box.append(c);
+  });
+  return box;
+}
+function dots(p){
+  const box = el("span",{className:"dots"});
+  box.setAttribute("role","img"); box.setAttribute("aria-label","Farve: "+(p.farver.map(c=>labelOf(COLORS,c)).join(", ")||"ikke angivet"));
+  for (const c of p.farver){ const d=el("i",{className:"dot",title:labelOf(COLORS,c)}); d.style.background=`var(--c-${c})`; box.append(d); }
+  return box;
+}
+const goodTags = p => GOOD.filter(g=>p[g[0]]).map(g=>el("span",{className:"tag",textContent:g[1]}));
+
+let plants=[], loaded=false, canWrite=false, openId=null, editId=null, confirmDelete=false, busy=false;
+
+function filters(){
+  return {q:$("q").value.trim().toLocaleLowerCase("da"), m:checked("fm").map(Number), g:checked("fg"), f:checked("ff"), h:checked("fh"), l:checked("fl"), t:checked("ft")};
+}
+function matches(p,f){
+  const any = (sel,vals) => !sel.length || sel.some(s=>vals.includes(s));
+  return (!f.q || (p.navn+" "+p.latin).toLocaleLowerCase("da").includes(f.q))
+    && any(f.m,p.maaneder) && f.g.every(g=>p[g]) && any(f.f,p.farver) && any(f.l,p.lys) && any(f.t,[p.type])
+    && (!f.h.length || f.h.some(k=>{const h=p.hoejdeMax??p.hoejdeMin; return h!==null && HEIGHTS.find(x=>x[0]===k)[2](h);}));
+}
+function render(){
+  const f = filters();
+  const extra = f.f.length+f.h.length+f.l.length+f.t.length;
+  $("moreBtn").textContent = ($("more").classList.contains("open")?"Skjul filtre":"Flere filtre") + (extra?` (${extra} valgt)`:"");
+  $("reset").hidden = !(f.q||f.m.length||f.g.length||extra);
+  $("newBtn").hidden = !canWrite;
+  if (!loaded) return;
+  const byName = (a,b)=>a.navn.localeCompare(b.navn,"da");
+  const key = {blomst:p=>p.maaneder[0]??99, lav:p=>p.hoejdeMax??p.hoejdeMin??1e9, hoej:p=>-(p.hoejdeMax??p.hoejdeMin??-1)}[$("sort").value];
+  const shown = plants.filter(p=>matches(p,f)).sort((a,b)=> (key?key(a)-key(b):0) || byName(a,b));
+  $("count").textContent = shown.length===plants.length ? `${plants.length} ${plants.length===1?"plante":"planter"}` : `${shown.length} af ${plants.length} planter`;
+  const list = $("list");
+  const focusId = document.activeElement?.dataset?.id;
+  list.replaceChildren(...shown.map(p=>{
+    const card = el("button",{type:"button",className:"card"},
+      el("span",{},el("h2",{textContent:p.navn}), el("span",{className:"latin",textContent:p.latin})),
+      el("span",{className:"meta"},dots(p),el("span",{textContent:labelOf(TYPES,p.type)}),el("span",{textContent:heightText(p)})),
+      bloomStrip(p),
+      el("span",{className:"good"},...goodTags(p)));
+    card.dataset.id=p.id;
+    card.onclick=()=>openDetail(p.id);
+    return card;
+  }));
+  if (focusId) list.querySelector(`[data-id="${CSS.escape(focusId)}"]`)?.focus({preventScroll:true});
+  if (!shown.length){
+    const box = el("div",{className:"empty"});
+    if (!plants.length) box.append(el("p",{textContent:canWrite?"Der er ingen planter endnu. Tryk på Ny plante for at oprette den første.":"Der er ingen planter endnu."}));
+    else box.append(el("p",{textContent:"Ingen planter passer til din søgning."}), el("button",{type:"button",className:"btn",textContent:"Nulstil søgning og filtre",onclick:reset}));
+    list.append(box);
+  }
+}
+function reset(){
+  $("q").value="";
+  document.querySelectorAll('aside input[type=checkbox]').forEach(i=>i.checked=false);
+  render();
+}
+
+function openDetail(id){ openId=id; confirmDelete=false; renderDetail(); if(!$("detail").open) $("detail").showModal(); }
+function renderDetail(error){
+  const p = plants.find(x=>x.id===openId);
+  if (!p){ if($("detail").open) $("detail").close(); return; }
+  const dl = el("dl");
+  const row = (k,v)=>dl.append(el("dt",{textContent:k}), el("dd",{},v));
+  row("Type",labelOf(TYPES,p.type));
+  row("Højde",heightText(p));
+  row("Blomstring",monthText(p.maaneder));
+  row("Farve", p.farver.map(c=>labelOf(COLORS,c)).join(", ")||"Ikke angivet");
+  row("God for", GOOD.filter(g=>p[g[0]]).map(g=>g[1]).join(", ")||"Ingen markeret");
+  row("Lys", p.lys.map(c=>labelOf(LIGHT,c)).join(", ")||"Ikke angivet");
+  if (p.noter) row("Noter",p.noter);
+  const actions = el("div",{className:"actions"});
+  const close = el("button",{type:"button",className:"btn",textContent:"Luk",onclick:()=>$("detail").close()});
+  if (canWrite && confirmDelete){
+    actions.append(el("span",{className:"left",textContent:`Slet ${p.navn} for altid?`}),
+      el("button",{type:"button",className:"btn",textContent:"Behold",onclick:()=>{confirmDelete=false;renderDetail();}}),
+      el("button",{type:"button",className:"btn danger",textContent:"Slet plante",disabled:busy,onclick:()=>remove(p.id)}));
+  } else {
+    if (canWrite) actions.append(el("button",{type:"button",className:"btn danger left",textContent:"Slet",onclick:()=>{confirmDelete=true;renderDetail();}}));
+    actions.append(close);
+    if (canWrite) actions.append(el("button",{type:"button",className:"btn primary",textContent:"Rediger",onclick:()=>openEditor(p)}));
+  }
+  $("detailBody").replaceChildren(
+    el("div",{},el("h2",{id:"d-title",textContent:p.navn}), el("span",{className:"latin",textContent:p.latin})),
+    bloomStrip(p), dl, el("p",{className:"error",textContent:error||""}), actions);
+}
+async function remove(id){
+  if (busy) return; busy=true; renderDetail();
+  try { await api.remove(id); busy=false; $("detail").close(); await load(); }
+  catch(e){ busy=false; renderDetail(writeError(e,"slettet")); }
+}
+function writeError(e,verb){
+  if (e?.code==="session") return `Planten blev ikke ${verb}. Du er blevet logget ud. Log ind igen.`;
+  if (e?.code==="denied") return `Planten blev ikke ${verb}. Din bruger har ikke adgang til at rette, eller planten er slettet.`;
+  if (e?.code==="invalid") return `Planten blev ikke ${verb}. Databasen afviste oplysningerne.`;
+  return `Planten blev ikke ${verb}. Tjek forbindelsen, og prøv igen.`;
+}
+
+let newId=null;
+function openEditor(p){
+  editId = p?p.id:null; newId=null;
+  $("form").reset(); $("e-error").textContent="";
+  $("e-title").textContent = p?"Rediger plante":"Ny plante";
+  if (p){
+    $("e-navn").value=p.navn; $("e-latin").value=p.latin; $("e-type").value=p.type;
+    $("e-min").value=p.hoejdeMin??""; $("e-max").value=p.hoejdeMax??""; $("e-noter").value=p.noter;
+    const on=(name,vals)=>vals.forEach(v=>{const i=$(name+"-"+v); if(i) i.checked=true;});
+    on("em",p.maaneder); on("ef",p.farver); on("el",p.lys); on("eg",GOOD.map(g=>g[0]).filter(k=>p[k]));
+  }
+  if ($("detail").open) $("detail").close();
+  $("editor").showModal();
+  $("editor").scrollTop=0;
+}
+$("form").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  if (busy) return;
+  const err = (m,id)=>{ $("e-error").textContent=m; if(id) $(id).focus(); };
+  const navn=$("e-navn").value.trim();
+  if (!navn) return err("Giv planten et navn.","e-navn");
+  const read = id => { const i=$(id); if(i.validity.badInput) return NaN; return i.value===""?null:Math.round(Number(i.value)); };
+  let min=read("e-min"), max=read("e-max");
+  for (const [v,id] of [[min,"e-min"],[max,"e-max"]]) if (v!==null && !(v>=0 && v<=5000)) return err("Højden skal være et tal mellem 0 og 5000 cm.",id);
+  min ??= max; max ??= min;
+  if (min!==null && min>max) return err("“Højde fra” må ikke være større end “Højde til”.","e-min");
+  const good = checked("eg");
+  const data = {navn, latin:$("e-latin").value.trim(), type:$("e-type").value, hoejde_min:min, hoejde_max:max,
+    maaneder:checked("em").map(Number), farver:checked("ef"), lys:checked("el"),
+    bier:good.includes("bier"), sommerfugle:good.includes("sommerfugle"), insekter:good.includes("insekter"),
+    noter:$("e-noter").value.trim()};
+  busy=true; $("save").disabled=true; err("");
+  try {
+    const id = editId ?? (newId ??= crypto.randomUUID());
+    const saved = editId ? await api.update(id,data) : await api.create(id,data);
+    const p = clean(saved.id,saved);
+    plants = [...plants.filter(x=>x.id!==p.id), p];
+    busy=false; $("editor").close(); render(); openDetail(p.id); load();
+  } catch(e){ busy=false; err(writeError(e,"gemt")); }
+  finally { $("save").disabled=false; }
+});
+$("cancel").onclick=()=>$("editor").close();
+$("newBtn").onclick=()=>openEditor(null);
+$("detail").addEventListener("close",()=>{ if(!$("detail").open) openId=null; });
+$("moreBtn").onclick=()=>{ const o=$("more").classList.toggle("open"); $("moreBtn").setAttribute("aria-expanded",o); render(); };
+$("reset").onclick=reset;
+document.querySelector("aside").addEventListener("input",render);
+$("sort").onchange=render;
+
+function fail(message){
+  $("list").replaceChildren(el("div",{className:"empty"},el("p",{textContent:message})));
+}
+function notice(message){ $("notice").textContent=message; $("notice").hidden=!message; }
+
+/* ---------- Supabase ---------- */
+const cfg = window.PLANTE_CONFIG || {};
+const BASE = String(cfg.supabaseUrl||"").trim().replace(/\/+$/,"").replace(/\/rest\/v1$/,"");
+const KEY = String(cfg.supabaseKey||"").trim();
+const SESSION="plantevaelger-session", CACHE="plantevaelger-planter";
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { v===null ? localStorage.removeItem(k) : localStorage.setItem(k,JSON.stringify(v)); } catch {} }
+};
+let session = store.get(SESSION), refreshing = null;
+const fault = (code,status) => Object.assign(new Error(code),{code,status});
+function isSecretKey(k){
+  if (k.startsWith("sb_secret_")) return true;
+  try { return JSON.parse(atob(k.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).role==="service_role"; } catch { return false; }
+}
+async function http(path,{method="GET",body,token,headers={}}={}){
+  const h = {apikey:KEY, ...headers};
+  if (token) h.Authorization="Bearer "+token;
+  if (body!==undefined) h["Content-Type"]="application/json";
+  let res;
+  try { res = await fetch(BASE+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout?.(15000)}); }
+  catch { throw fault("network"); }
+  if (!res.ok) throw fault(res.status===401?"session":res.status===403?"denied":res.status===400?"invalid":"http",res.status);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+function keep(d){
+  session = d ? {access:d.access_token, refresh:d.refresh_token, expires:Date.now()+d.expires_in*1000, email:d.user?.email||""} : null;
+  store.set(SESSION,session);
+}
+function signedOut(){ keep(null); canWrite=false; authUi(); render(); if($("detail").open) renderDetail(); }
+async function token(){
+  session = store.get(SESSION) ?? session;
+  if (!session) return null;
+  if (session.expires-Date.now() > 60000) return session.access;
+  refreshing ??= http("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:session.refresh}})
+    .then(keep)
+    .catch(e=>{ if (e.status>=400 && e.status<500 && e.status!==429) signedOut(); else throw e; })
+    .finally(()=>{ refreshing=null; });
+  await refreshing;
+  return session?.access ?? null;
+}
+async function write(method,query,body){
+  const t = await token();
+  if (!t) throw fault("session");
+  const rows = await http("/rest/v1/planter"+query,{method,body,token:t,headers:{Prefer:"return=representation"}});
+  if (!rows?.length) throw fault("denied");
+  return rows[0];
+}
+const byId = id => "?id=eq."+encodeURIComponent(id);
+const api = {
+  async create(id,data){
+    try { return await write("POST","",{id,...data}); }
+    catch(e){ if (e.status===409) return write("PATCH",byId(id),data); throw e; }
+  },
+  update:(id,data)=>write("PATCH",byId(id),data),
+  remove:id=>write("DELETE",byId(id))
+};
+
+let loadNo=0, lastLoad=0;
+const notes={load:"",rights:""};
+function setNote(key,msg){ notes[key]=msg; notice([notes.load,notes.rights].filter(Boolean).join(" ")); }
+async function load(){
+  const no = ++loadNo;
+  try {
+    let t=null; try { t = await token(); } catch {}
+    let rows;
+    try { rows = await http("/rest/v1/planter?select=*&order=navn",{token:t}); }
+    catch(e){ if (e.code!=="session" || !t) throw e; signedOut(); rows = await http("/rest/v1/planter?select=*&order=navn"); }
+    if (no!==loadNo) return;
+    lastLoad=Date.now();
+    plants = rows.map(r=>clean(r.id,r)); loaded=true; store.set(CACHE,rows); setNote("load","");
+    render(); if ($("detail").open && !busy) renderDetail();
+  } catch(e){
+    if (no!==loadNo) return;
+    const why = e.code==="network" ? "Der er ikke forbindelse til databasen." : "Databasen svarede med en fejl. Tjek opsætningen, og om Supabase-projektet er sat på pause.";
+    if (loaded) setNote("load",why+" Du ser den senest hentede udgave.");
+    else fail(why);
+  }
+}
+async function checkRights(){
+  let may=false;
+  try {
+    const t = await token();
+    if (t) may = await http("/rest/v1/rpc/er_redaktoer",{method:"POST",body:{},token:t})===true;
+    setNote("rights", t && !may ? "Du er logget ind, men din e-mail står ikke på listen over redaktører." : "");
+  } catch {}
+  canWrite=may; render(); if ($("detail").open && !busy) renderDetail();
+}
+function authUi(){ $("authBtn").textContent = session ? "Log ud" : "Log ind"; }
+$("authBtn").onclick = async ()=>{
+  if (!session){ $("loginForm").reset(); $("l-error").textContent=""; $("login").showModal(); return; }
+  const t = session.access; signedOut(); setNote("rights","");
+  try { await http("/auth/v1/logout?scope=local",{method:"POST",token:t}); } catch {}
+};
+$("l-cancel").onclick=()=>$("login").close();
+$("loginForm").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const email=$("l-email").value.trim(), password=$("l-pass").value;
+  if (!email || !password){ $("l-error").textContent="Skriv både e-mail og adgangskode."; return; }
+  $("l-submit").disabled=true; $("l-error").textContent="";
+  try {
+    keep(await http("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}}));
+    $("login").close(); authUi(); await checkRights(); load();
+  } catch(e){
+    $("l-error").textContent = e.status===400 ? "Forkert e-mail eller adgangskode, eller brugeren er ikke bekræftet." : "Login lykkedes ikke. Tjek forbindelsen, og prøv igen.";
+  } finally { $("l-submit").disabled=false; }
+});
+function start(){
+  if (!/^https?:\/\//.test(BASE) || !KEY) return fail("Appen er ikke koblet til en database endnu. Udfyld filen config.js (se vejledningen).");
+  if (isSecretKey(KEY)){ return fail("config.js indeholder en hemmelig nøgle. Fjern den, udskift den i Supabase, og brug den offentlige (publishable) nøgle."); }
+  const cached = store.get(CACHE);
+  if (Array.isArray(cached)){ plants=cached.map(r=>clean(r.id,r)); loaded=true; }
+  $("authBtn").hidden=false; authUi(); render();
+  load(); checkRights();
+  document.addEventListener("visibilitychange",()=>{ if (document.visibilityState==="visible" && Date.now()-lastLoad>30000){ load(); checkRights(); } });
+  window.addEventListener("online",()=>{ load(); checkRights(); });
+}
+render();
+start();
+})();
+</script>
+</body>
+</html>
